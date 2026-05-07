@@ -248,7 +248,7 @@ drawCanvas.height
 
 linhas.forEach(l=>{
 
-// linha
+// LINHA
 
 ctx.beginPath();
 
@@ -262,7 +262,7 @@ ctx.lineWidth=5;
 
 ctx.stroke();
 
-// nome parede
+// NOME DA PAREDE
 
 ctx.fillStyle='white';
 
@@ -271,19 +271,30 @@ ctx.font='bold 13px Arial';
 ctx.fillText(
 l.nome,
 (l.x1+l.x2)/2,
-(l.y1+l.y2)/2 - 10
+(l.y1+l.y2)/2 - 12
 );
 
-// data instalação
+// FUNDO DA DATA
 
-ctx.fillStyle='#00ff00';
+ctx.fillStyle='rgba(0,0,0,0.75)';
 
-ctx.font='12px Arial';
+ctx.fillRect(
+((l.x1+l.x2)/2)-5,
+((l.y1+l.y2)/2),
+90,
+20
+);
+
+// TEXTO DATA
+
+ctx.fillStyle='#facc15';
+
+ctx.font='bold 12px Arial';
 
 ctx.fillText(
 l.data,
 (l.x1+l.x2)/2,
-(l.y1+l.y2)/2 + 10
+(l.y1+l.y2)/2 + 14
 );
 
 });
@@ -358,7 +369,7 @@ p.y-startY
 return;
 }
 
-// nome parede
+// NOME DA PAREDE
 
 let nomeParede = prompt(
 'Digite o nome da parede:',
@@ -367,7 +378,7 @@ let nomeParede = prompt(
 
 if(nomeParede===null)return;
 
-// data instalação
+// DATA INSTALAÇÃO
 
 let dataInstalacao = prompt(
 'Digite a data da instalação:',
@@ -376,7 +387,7 @@ new Date().toLocaleDateString()
 
 if(dataInstalacao===null)return;
 
-// salvar linha
+// SALVAR LINHA
 
 linhas.push({
 
