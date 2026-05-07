@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Controle do Bloco 14</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:Arial, Helvetica, sans-serif;
+background:#0f172a;
+color:white;
+display:flex;
+flex-direction:column;
+height:100vh;
+overflow:hidden;
+}
+
+header{
+background:#020617;
+padding:15px;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+border-bottom:2px solid #1e293b;
+}
+
+#toolbar{
+background:#1e293b;
+padding:10px;
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+justify-content:center;
+align-items:center;
+border-bottom:2px solid #334155;
+}
+
+button{
+padding:10px 15px;
+border:none;
+border-radius:8px;
+background:#2563eb;
+color:white;
+font-weight:bold;
+cursor:pointer;
+transition:0.2s;
+}
+
+button:hover{
+background:#3b82f6;
+transform:scale(1.03);
+}
+
+#canvasContainer{
+flex:1;
+position:relative;
+overflow:hidden;
+background:#111827;
+}
+
+canvas{
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:100%;
+}
+
+#previewCanvas{
+pointer-events:none;
+}
+
+#miniLegenda{
+display:flex;
+gap:15px;
+font-size:13px;
+font-weight:bold;
+}
+
+.bolinha{
+width:14px;
+height:14px;
+border-radius:50%;
+display:inline-block;
+background:#00ff00;
+margin-right:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+🏗 Controle do Bloco 14
+</header>
+
+<div id="toolbar">
+
+<button onclick="undoLast()">↩ Desfazer</button>
+
+<button onclick="downloadImage()">📸 Baixar Planta</button>
+
+<button onclick="gerarRelatorio()">📋 Gerar Relatório</button>
+
+<button onclick="clearCanvas()">🗑 Limpar</button>
+
+<div id="miniLegenda">
+
+<div>
+<span class="bolinha"></span>
+Parede Instalada
+</div>
+
+</div>
+
+</div>
+
+<div id="canvasContainer">
+
+<canvas id="bgCanvas"></canvas>
+
+<canvas id="previewCanvas"></canvas>
+
+<canvas id="drawCanvas"></canvas>
+
+</div>
+
+<script>
+
+const bgCanvas = document.getElementById('bgCanvas');
+const drawCanvas = document.getElementById('drawCanvas');
+const previewCanvas = document.getElementById('previewCanvas');
+
+const bgCtx = bgCanvas.getContext('2d');
+const ctx = drawCanvas.getContext('2d');
+const previewCtx = previewCanvas.getContext('2d');
+
+let drawing=false;
+
+let startX=0;
+let startY=0;
+
+let linhas =
+JSON.parse(localStorage.getItem('bloco14')) || [];
+
+function salvar(){
+
+localStorage.setItem(
+'bloco14',
+JSON.stringify(linhas)
+);
+
+}
+
+function resizeCanvas(){
+
+let rect=document
+.getElementById('canvasContainer')
+.getBoundingClientRect();
+
+[bgCanvas,drawCanvas,previewCanvas]
+.forEach(c=>{
+
+c.width=rect.width;
+c.height=rect.height;
+
+});
+
+loadImage();
+
+redraw();
+
+}
+
+window.addEventListener(
+'resize',
+resizeCanvas
+);
+
+function loadImage(){
+
+let img=new Image();
+
+img.src='planta.png';
+
+img.onload=()=>{
+
+bgCtx.clearRect(
+0,
+0,
+bgCanvas.width,
+bgCanvas.height
+);
+
+bgCtx.drawImage(
+img,
+0,
+0,
+bgCanvas.width,
+bgCanvas.height
+);
+
+}
+
+}
+
+resizeCanvas();
+
+function getPos(e){
+
+let r=drawCanvas.getBoundingClientRect();
+
+if(e.touches){
+
+return{
+x:e.touches[0].clientX-r.left,
+y:e.touches[0].clientY-r.top
+};
+
+}
+
+return{
+x:e.clientX-r.left,
+y:e.clientY-r.top
+};
+
+}
+
+function redraw(){
+
+ctx.clearRect(
+0,
+0,
+drawCanvas.width,
+drawCanvas.height
+);
+
+linhas.forEach(l=>{
+
+// linha
+
+ctx.beginPath();
+
+ctx.moveTo(l.x1,l.y1);
+
+ctx.lineTo(l.x2,l.y2);
+
+ctx.strokeStyle='#00ff00';
+
+ctx.lineWidth=5;
+
+ctx.stroke();
+
+// nome parede
+
+ctx.fillStyle='white';
+
+ctx.font='bold 13px Arial';
+
+ctx.fillText(
+l.nome,
+(l.x1+l.x2)/2,
+(l.y1+l.y2)/2 - 10
+);
+
+// data instalação
+
+ctx.fillStyle='#00ff00';
+
+ctx.font='12px Arial';
+
+ctx.fillText(
+l.data,
+(l.x1+l.x2)/2,
+(l.y1+l.y2)/2 + 10
+);
+
+});
+
+}
+
+function startDraw(e){
+
+e.preventDefault();
+
+let p=getPos(e);
+
+drawing=true;
+
+startX=p.x;
+startY=p.y;
+
+}
+
+function moveDraw(e){
+
+if(!drawing)return;
+
+e.preventDefault();
+
+let p=getPos(e);
+
+previewCtx.clearRect(
+0,
+0,
+previewCanvas.width,
+previewCanvas.height
+);
+
+previewCtx.beginPath();
+
+previewCtx.moveTo(startX,startY);
+
+previewCtx.lineTo(p.x,p.y);
+
+previewCtx.strokeStyle='#00ff00';
+
+previewCtx.lineWidth=5;
+
+previewCtx.setLineDash([8,8]);
+
+previewCtx.stroke();
+
+}
+
+function endDraw(e){
+
+if(!drawing)return;
+
+drawing=false;
+
+let p=getPos(e);
+
+previewCtx.clearRect(
+0,
+0,
+previewCanvas.width,
+previewCanvas.height
+);
+
+if(
+Math.hypot(
+p.x-startX,
+p.y-startY
+)<5
+){
+return;
+}
+
+// nome parede
+
+let nomeParede = prompt(
+'Digite o nome da parede:',
+''
+);
+
+if(nomeParede===null)return;
+
+// data instalação
+
+let dataInstalacao = prompt(
+'Digite a data da instalação:',
+new Date().toLocaleDateString()
+);
+
+if(dataInstalacao===null)return;
+
+// salvar linha
+
+linhas.push({
+
+x1:startX,
+y1:startY,
+
+x2:p.x,
+y2:p.y,
+
+nome:nomeParede,
+
+data:dataInstalacao
+
+});
+
+salvar();
+
+redraw();
+
+}
+
+function undoLast(){
+
+linhas.pop();
+
+salvar();
+
+redraw();
+
+}
+
+function clearCanvas(){
+
+if(confirm('Deseja limpar tudo?')){
+
+linhas=[];
+
+salvar();
+
+redraw();
+
+}
+
+}
+
+function downloadImage(){
+
+let temp=document.createElement('canvas');
+
+temp.width=bgCanvas.width;
+
+temp.height=bgCanvas.height;
+
+let t=temp.getContext('2d');
+
+t.drawImage(bgCanvas,0,0);
+
+t.drawImage(drawCanvas,0,0);
+
+let a=document.createElement('a');
+
+a.href=temp.toDataURL();
+
+a.download='Bloco14.png';
+
+a.click();
+
+}
+
+function gerarRelatorio(){
+
+let tipo = prompt(
+
+`Qual relatório deseja gerar?
+
+1 = Relatório Geral
+2 = Relatório do Dia`,
+
+'1'
+
+);
+
+if(tipo===null)return;
+
+let hoje = new Date().toLocaleDateString();
+
+let texto = `
+📋 RELATÓRIO DE INSTALAÇÃO
+
+🏗 Obra: Jardim Bacabal
+👷 Engenheiro Civil: Felipe Rodrigues
+📅 Data do Relatório: ${hoje}
+
+=================================
+
+`;
+
+let total = 0;
+
+// RELATÓRIO DO DIA
+
+if(tipo === '2'){
+
+texto += `RELATÓRIO DO DIA\n\n`;
+
+linhas.forEach(l=>{
+
+if(l.data === hoje){
+
+texto += `
+• Parede: ${l.nome}
+`;
+
+total++;
+
+}
+
+});
+
+}
+
+// RELATÓRIO GERAL
+
+else{
+
+texto += `RELATÓRIO GERAL\n\n`;
+
+linhas.forEach(l=>{
+
+texto += `
+• Parede: ${l.nome}
+• Data Instalação: ${l.data}
+
+`;
+
+total++;
+
+});
+
+}
+
+texto += `
+=================================
+
+Total de paredes: ${total}
+
+`;
+
+navigator.clipboard.writeText(texto);
+
+alert('Relatório copiado!');
+
+}
+
+// EVENTOS
+
+drawCanvas.addEventListener(
+'mousedown',
+startDraw
+);
+
+drawCanvas.addEventListener(
+'mousemove',
+moveDraw
+);
+
+drawCanvas.addEventListener(
+'mouseup',
+endDraw
+);
+
+// TOUCH
+
+drawCanvas.addEventListener(
+'touchstart',
+startDraw
+);
+
+drawCanvas.addEventListener(
+'touchmove',
+moveDraw
+);
+
+drawCanvas.addEventListener(
+'touchend',
+endDraw
+);
+
+</script>
+
+</body>
+</html>
